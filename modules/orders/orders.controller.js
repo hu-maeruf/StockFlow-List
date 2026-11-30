@@ -6,6 +6,7 @@ import {
   reserveOrder,
   confOrder,
   cancelOrder,
+  fulfillOrder,
 } from "./orders.service.js";
 
 export const postOrders = async (req, res) => {
@@ -120,6 +121,34 @@ export const cancelOrderById = async (req, res) => {
     await cancelOrder(req.orgID, orderId);
     return res.status(200).json({
       message: `Order ${orderId} Cancelled Successfully`,
+    });
+  } catch (error) {
+    if (error instanceof AppError) {
+      return res.status(error.statusCode).json({
+        message: error.message,
+      });
+    }
+
+    console.error(error);
+    return res.status(500).json({
+      message: "Unexpected Error Occurred",
+    });
+  }
+};
+
+export const fulfillOrderById = async (req, res) => {
+  try {
+    const orderId = Number(req.params.orderId);
+    if (!Number.isSafeInteger(orderId) || orderId <= 0) {
+      return res.status(404).json({
+        message: "Order Not Found",
+      });
+    }
+
+    const order = await fulfillOrder(req.orgID, orderId);
+    return res.status(200).json({
+      message: `Order ${orderId} Fulfilled Successfully`,
+      order,
     });
   } catch (error) {
     if (error instanceof AppError) {

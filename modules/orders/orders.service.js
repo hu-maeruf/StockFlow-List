@@ -558,3 +558,100 @@ export const cancelOrder = async (orgId, orderId) => {
     client.release();
   }
 };
+
+export const fulfillOrder = async (orgId, orderId) => {
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    const order = await client.query(
+      "SELECT order_status FROM orders WHERE organization_id = $1 AND order_id = $2 FOR UPDATE",
+      [orgId, orderId],
+    );
+
+    if (order.rowCount === 0) {
+      throw new AppError(404, "Order Not Found");
+    }
+
+    if (order.rows[0].order_status !== "confirmed") {
+      throw new AppError(
+        409,
+        `Order is ${order.rows[0].order_status}, not fulfillable`,
+      );
+    }
+
+    const orderItems = await client.query(
+      "SELECT product_id, warehouse_id, quantity FROM order_items WHERE order_id = $1 ORDER BY product_id, warehouse_id",
+      [orderId],
+    );
+
+    if (orderItems.rowCount === 0) {
+      throw new AppError(400, "Order has no items to fulfill");
+    }
+
+    const updatedOrder = await client.query(
+      "UPDATE orders SET order_status = $3 WHERE organization_id = $1 AND order_id = $2 AND order_status = $4 RETURNING order_status",
+      [orgId, orderId, "fulfilled", "confirmed"],
+    );
+
+    if (updatedOrder.rowCount === 0) {
+      throw new AppError(409, "Order state changed unexpectedly");
+    }
+
+    const inventory = await client.query(
+      "SELECT i.inventory_id, i.product_id, i.warehouse_id, i.quantity_reserved, i.quantity_on_hand, oi.quantity FROM inventory AS i JOIN order_items AS oi ON oi.product_id = i.product_id AND oi.warehouse_id = i.warehouse_id WHERE i.organization_id = $1 AND oi.order_id = $2 ORDER BY i.warehouse_id ASC, i.inventory_id ASC FOR UPDATE OF i",
+      [orgId, orderId],
+    );
+
+    if (inventory.rowCount !== orderItems.rowCount) {
+      throw new AppError(404, "Inventory Not Found");
+    }
+
+    for (const item of inventory.rows) {
+      if (
+        item.quantity_reserved < item.quantity ||
+        item.quantity_on_hand < item.quantity_reserved
+      ) {
+        throw new AppError(
+          400,
+          `Not enough quantity for product ${item.product_id} in warehouse ${item.warehouse_id}`,
+        );
+      }
+    }
+
+    for (const item of inventory.rows) {
+      const updatedInventory = await client.query(
+        "UPDATE inventory SET quantity_on_hand = quantity_on_hand - $3, quantity_reserved = quantity_reserved - $3, updated_at = now() WHERE organization_id = $1 AND inventory_id = $2 AND (quantity_reserved >= $3 AND quantity_on_hand >= $3)",
+        [orgId, item.inventory_id, item.quantity],
+      );
+      if (updatedInventory.rowCount !== 1) {
+        throw new AppError(400, "Not enough quantity");
+      }
+
+      await client.query(
+        "INSERT INTO inventory_movements (organization_id, product_id, warehouse_id, tr_type, quantity, reference_id) VALUES ($1, $2, $3, $4, $5, $6)",
+        [
+          orgId,
+          item.product_id,
+          item.warehouse_id,
+          "fulfillment",
+          item.quantity,
+          orderId,
+        ],
+      );
+    }
+
+    await client.query("COMMIT");
+    return orderItems.rows.map((item) => ({
+      orderId,
+      warehouse_id: item.warehouse_id,
+      product_id: item.product_id,
+      order_status: updatedOrder.rows[0].order_status,
+      quantity: item.quantity,
+    }));
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};

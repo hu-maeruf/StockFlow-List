@@ -6,6 +6,7 @@ import {
   reserveOrderByID,
   confirmOrder,
   cancelOrderById,
+  fulfillOrderById,
 } from "./orders.controller.js";
 
 export const orderRoute = Router();
@@ -34,4 +35,11 @@ orderRoute.post(
   auth,
   requireRoleFromHeader("org_admin", "staff"),
   cancelOrderById,
+);
+
+orderRoute.post(
+  "/orders/:orderId/fulfill",
+  auth,
+  requireRoleFromHeader("org_admin", "staff"),
+  fulfillOrderById,
 );
