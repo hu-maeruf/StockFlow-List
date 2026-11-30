@@ -669,3 +669,11 @@ export const retrieveOrders = async (orgId, { limit, offset }) => {
   ]);
   return { orders: orders.rows, total: count.rows[0].total };
 };
+
+export const retrieveOrderByID = async (orgId, orderId) => {
+  const order = await db.query(
+    "SELECT o.order_id, o.customer_id, o.order_status, o.total, o.reservation_expires_at, o.created_at, o.created_by, COALESCE((SELECT json_agg(json_build_object('product_id', oi.product_id, 'warehouse_id', oi.warehouse_id, 'quantity', oi.quantity, 'unit_price', oi.unit_price) ORDER BY oi.product_id, oi.warehouse_id) FROM order_items AS oi WHERE oi.order_id = o.order_id), '[]'::json) AS items FROM orders AS o WHERE o.organization_id = $1 AND o.order_id = $2",
+    [orgId, orderId],
+  );
+  return order.rows[0] ?? null;
+};

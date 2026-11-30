@@ -8,6 +8,7 @@ import {
   cancelOrderById,
   fulfillOrderById,
   getOrders,
+  getOrderByID,
 } from "./orders.controller.js";
 
 export const orderRoute = Router();
@@ -50,4 +51,11 @@ orderRoute.get(
   auth,
   requireRoleFromHeader("org_admin", "staff", "viewer"),
   getOrders,
+);
+
+orderRoute.get(
+  "/orders/:orderId",
+  auth,
+  requireRoleFromHeader("org_admin", "staff", "viewer"),
+  getOrderByID,
 );

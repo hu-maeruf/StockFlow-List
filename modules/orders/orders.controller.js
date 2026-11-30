@@ -12,6 +12,7 @@ import {
   cancelOrder,
   fulfillOrder,
   retrieveOrders,
+  retrieveOrderByID,
 } from "./orders.service.js";
 
 export const postOrders = async (req, res) => {
@@ -181,6 +182,38 @@ export const getOrders = async (req, res) => {
         total,
         totalPages: Math.ceil(total / pagination.limit),
       },
+    });
+  } catch (error) {
+    if (error instanceof AppError) {
+      return res.status(error.statusCode).json({
+        message: error.message,
+      });
+    }
+
+    console.error(error);
+    return res.status(500).json({
+      message: "Unexpected Error Occurred",
+    });
+  }
+};
+
+export const getOrderByID = async (req, res) => {
+  try {
+    const order_id = Number(req.params.orderId);
+    if (!Number.isSafeInteger(order_id) || order_id <= 0) {
+      return res.status(404).json({
+        message: "Order Not Found",
+      });
+    }
+    const order = await retrieveOrderByID(req.orgID, order_id);
+
+    if (!order) {
+      return res.status(404).json({
+        message: "Order Not Found",
+      });
+    }
+    return res.status(200).json({
+      order,
     });
   } catch (error) {
     if (error instanceof AppError) {
