@@ -655,3 +655,17 @@ export const fulfillOrder = async (orgId, orderId) => {
     client.release();
   }
 };
+
+export const retrieveOrders = async (orgId, { limit, offset }) => {
+  const [count, orders] = await Promise.all([
+    db.query(
+      "SELECT COUNT(*)::int AS total FROM orders WHERE organization_id = $1",
+      [orgId],
+    ),
+    db.query(
+      "SELECT o.order_id, o.customer_id, o.order_status, o.total, o.reservation_expires_at, o.created_at, o.created_by, COUNT(oi.order_item_id)::int AS item_count FROM orders AS o LEFT JOIN order_items AS oi ON o.order_id = oi.order_id WHERE o.organization_id = $1 GROUP BY o.order_id ORDER BY o.order_id LIMIT $2 OFFSET $3",
+      [orgId, limit, offset],
+    ),
+  ]);
+  return { orders: orders.rows, total: count.rows[0].total };
+};

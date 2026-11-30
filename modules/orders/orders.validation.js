@@ -3,6 +3,11 @@ import AppError from "../../utils/AppError.js";
 const MAX_NUM = 2147483647;
 const MIN_NUM = 0;
 const ALLOWED_KEYS = ["warehouse_id", "product_id", "quantity"];
+const DEFAULT_PAGE = 1;
+const DEFAULT_LIMIT = 10;
+const MAX_PAGE = 10000;
+const MAX_LIMIT = 50;
+const DIGITS_ONLY = /^\d+$/;
 
 const validatePrWaQuant = ({ product_id, warehouse_id, quantity }) => {
   if (!product_id || !warehouse_id || !quantity) {
@@ -110,4 +115,31 @@ export const validatePostOrder = (cust_id, items) => {
   }
 
   return { customer_id, orders };
+};
+
+export const validateOrderPagination = (query) => {
+  const unknownKeys = Object.keys(query).filter(
+    (key) => key !== "page" && key !== "limit",
+  );
+  if (unknownKeys.length > 0) {
+    throw new AppError(400, `Invalid query: ${unknownKeys.join(", ")}`);
+  }
+
+  const validateNumber = (value, key, defaultValue, max) => {
+    if (value === undefined) {
+      return defaultValue;
+    }
+    if (typeof value !== "string" || !DIGITS_ONLY.test(value)) {
+      throw new AppError(400, `${key} must be a positive whole number`);
+    }
+    const number = Number(value);
+    if (number < 1 || number > max) {
+      throw new AppError(400, `${key} must be between 1 and ${max}`);
+    }
+    return number;
+  };
+
+  const page = validateNumber(query.page, "page", DEFAULT_PAGE, MAX_PAGE);
+  const limit = validateNumber(query.limit, "limit", DEFAULT_LIMIT, MAX_LIMIT);
+  return { page, limit, offset: (page - 1) * limit };
 };

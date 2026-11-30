@@ -1,12 +1,17 @@
 import reqBody from "../../utils/reqBody.js";
 import AppError from "../../utils/AppError.js";
-import { validatePostOrder, Validateidem } from "./orders.validation.js";
+import {
+  validatePostOrder,
+  Validateidem,
+  validateOrderPagination,
+} from "./orders.validation.js";
 import {
   addOrder,
   reserveOrder,
   confOrder,
   cancelOrder,
   fulfillOrder,
+  retrieveOrders,
 } from "./orders.service.js";
 
 export const postOrders = async (req, res) => {
@@ -149,6 +154,33 @@ export const fulfillOrderById = async (req, res) => {
     return res.status(200).json({
       message: `Order ${orderId} Fulfilled Successfully`,
       order,
+    });
+  } catch (error) {
+    if (error instanceof AppError) {
+      return res.status(error.statusCode).json({
+        message: error.message,
+      });
+    }
+
+    console.error(error);
+    return res.status(500).json({
+      message: "Unexpected Error Occurred",
+    });
+  }
+};
+
+export const getOrders = async (req, res) => {
+  try {
+    const pagination = validateOrderPagination(req.query);
+    const { orders, total } = await retrieveOrders(req.orgID, pagination);
+    return res.status(200).json({
+      orders,
+      pagination: {
+        page: pagination.page,
+        limit: pagination.limit,
+        total,
+        totalPages: Math.ceil(total / pagination.limit),
+      },
     });
   } catch (error) {
     if (error instanceof AppError) {
