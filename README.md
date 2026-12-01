@@ -19,7 +19,7 @@ Small shops and wholesalers often track stock in notebooks or spreadsheets. That
 - **Safe SQL and validation:** parameterized queries and strict input validation.
 
 ## Tech stack
-Node.js, Express, PostgreSQL (`pg`), JWT, bcrypt.
+Node.js, Express, PostgreSQL, JWT, bcrypt.
 
 ## Status
 In progress. Still to do: a full lifecycle test collection in Postman, deployment and API documentation.
