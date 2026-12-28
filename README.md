@@ -10,7 +10,8 @@ Small shops and wholesalers often track stock in notebooks or spreadsheets. That
 - **Catalog:** products, warehouses and customers.
 - **Inventory:** stock-in, transfers between warehouses and a movement history for every change.
 - **Orders:** idempotent order creation, then reserve, confirm, fulfill, and cancel with automatic release of expired reservations.
-- 
+- **Audit logs:** organization admins can review membership, inventory, and order events, including automatically expired reservations. Results are organization-scoped and support filtering and pagination.
+
 ## Design decisions
 - **Tenant isolation:** another organization's data returns 404, as if it didn't exist.
 - **Role-based access:** the role is checked against the database on every request, not trusted from the token.
@@ -22,4 +23,7 @@ Small shops and wholesalers often track stock in notebooks or spreadsheets. That
 Node.js, Express, PostgreSQL, JWT, bcrypt.
 
 ## Status
-In progress. Still to do: a full lifecycle test collection in Postman, deployment and API documentation.
+In progress. Audit event recording and the organization-scoped audit-log endpoint are implemented. Remaining work includes:
+- Aligning all inventory movement writers with the database movement-type constraint and verifying reservation, release, fulfillment, and expiry flows.
+- A full lifecycle test collection in Postman.
+- Deployment and API documentation.
