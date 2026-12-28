@@ -278,6 +278,11 @@ export const addOrder = async (
       values,
     );
 
+    await client.query(
+      "INSERT INTO audit_logs (organization_id, actor_id, action_, resource_type, resource_id) VALUES ($1, $2, $3, $4, $5)",
+      [orgId, userId, "ORDER_CREATED", "ORDER", order.rows[0].order_id],
+    );
+
     await client.query("COMMIT");
     return order.rows;
   } catch (error) {
@@ -288,7 +293,7 @@ export const addOrder = async (
   }
 };
 
-export const reserveOrder = async (orgId, orderId) => {
+export const reserveOrder = async (orgId, orderId, userId) => {
   const client = await db.connect();
   try {
     await client.query("BEGIN");
@@ -378,6 +383,11 @@ export const reserveOrder = async (orgId, orderId) => {
       );
     }
 
+    await client.query(
+      "INSERT INTO audit_logs (organization_id, actor_id, action_, resource_type, resource_id) VALUES ($1, $2, $3, $4, $5)",
+      [orgId, userId, "ORDER_RESERVED", "ORDER", orderId],
+    );
+
     const updatedOrder = await client.query(
       "UPDATE orders SET order_status = $3, reservation_expires_at = now() + make_interval(mins => $4::int) WHERE organization_id = $1 AND order_id = $2 AND order_status = 'draft' RETURNING order_status",
       [orgId, orderId, "reserved", env.RESERVATION_TTL_MINUTES],
@@ -402,7 +412,7 @@ export const reserveOrder = async (orgId, orderId) => {
   }
 };
 
-export const confOrder = async (orgId, order_id) => {
+export const confOrder = async (orgId, order_id, userID) => {
   const client = await db.connect();
   try {
     await client.query("BEGIN");
@@ -430,6 +440,11 @@ export const confOrder = async (orgId, order_id) => {
       throw new AppError(409, "Reservation has expired");
     }
 
+    await client.query(
+      "INSERT INTO audit_logs (organization_id, actor_id, action_, resource_type, resource_id) VALUES ($1, $2, $3, $4, $5)",
+      [orgId, userID, "ORDER_CONFIRMED", "ORDER", order_id],
+    );
+
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
@@ -439,7 +454,7 @@ export const confOrder = async (orgId, order_id) => {
   }
 };
 
-export const cancelOrder = async (orgId, orderId) => {
+export const cancelOrder = async (orgId, orderId, userID) => {
   const client = await db.connect();
   try {
     await client.query("BEGIN");
@@ -483,6 +498,12 @@ export const cancelOrder = async (orgId, orderId) => {
       if (updatedOrder.rowCount !== 1) {
         throw new AppError(400, "Couldn't cancel the order");
       }
+
+      await client.query(
+        "INSERT INTO audit_logs (organization_id, actor_id, action_, resource_type, resource_id) VALUES ($1, $2, $3, $4, $5)",
+        [orgId, userID, "ORDER_CANCELLED", "ORDER", orderId],
+      );
+
       await client.query("COMMIT");
       return orderItems.rows.map((item) => ({
         orderId,
@@ -543,6 +564,11 @@ export const cancelOrder = async (orgId, orderId) => {
       throw new AppError(400, "Couldn't cancel the order");
     }
 
+    await client.query(
+      "INSERT INTO audit_logs (organization_id, actor_id, action_, resource_type, resource_id) VALUES ($1, $2, $3, $4, $5)",
+      [orgId, userID, "ORDER_CANCELLED", "ORDER", orderId],
+    );
+
     await client.query("COMMIT");
     return orderItems.rows.map((item) => ({
       orderId,
@@ -559,7 +585,7 @@ export const cancelOrder = async (orgId, orderId) => {
   }
 };
 
-export const fulfillOrder = async (orgId, orderId) => {
+export const fulfillOrder = async (orgId, orderId, userID) => {
   const client = await db.connect();
   try {
     await client.query("BEGIN");
@@ -639,6 +665,11 @@ export const fulfillOrder = async (orgId, orderId) => {
         ],
       );
     }
+
+    await client.query(
+      "INSERT INTO audit_logs (organization_id, actor_id, action_, resource_type, resource_id) VALUES ($1, $2, $3, $4, $5)",
+      [orgId, userID, "ORDER_FULFILLED", "ORDER", orderId],
+    );
 
     await client.query("COMMIT");
     return orderItems.rows.map((item) => ({

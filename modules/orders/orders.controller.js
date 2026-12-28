@@ -64,7 +64,7 @@ export const reserveOrderByID = async (req, res) => {
         message: "Order Not Found",
       });
     }
-    const order = await reserveOrder(req.orgID, orderId);
+    const order = await reserveOrder(req.orgID, orderId, req.user.userID);
     if (order.length === 0) {
       return res.status(404).json({
         message: "Order Not Found",
@@ -97,7 +97,7 @@ export const confirmOrder = async (req, res) => {
       });
     }
 
-    await confOrder(req.orgID, orderId);
+    await confOrder(req.orgID, orderId, req.user.userID);
     return res.status(201).json({
       message: `Order ${orderId} Confirmed Successfully`,
     });
@@ -124,7 +124,7 @@ export const cancelOrderById = async (req, res) => {
       });
     }
 
-    await cancelOrder(req.orgID, orderId);
+    await cancelOrder(req.orgID, orderId, req.user.userID);
     return res.status(200).json({
       message: `Order ${orderId} Cancelled Successfully`,
     });
@@ -151,7 +151,7 @@ export const fulfillOrderById = async (req, res) => {
       });
     }
 
-    const order = await fulfillOrder(req.orgID, orderId);
+    const order = await fulfillOrder(req.orgID, orderId, req.user.userID);
     return res.status(200).json({
       message: `Order ${orderId} Fulfilled Successfully`,
       order,
