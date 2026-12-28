@@ -3,7 +3,7 @@ BEGIN;
 CREATE TABLE audit_logs(
   audit_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   organization_id INT NOT NULL REFERENCES organizations(organization_id),
-  actor_id INT NOT NULL, FOREIGN KEY (organization_id, actor_id ) REFERENCES organization_members(organization_id, user_id),
+  actor_id INT, FOREIGN KEY (organization_id, actor_id ) REFERENCES organization_members(organization_id, user_id),
   action_ VARCHAR(100) NOT NULL,
   resource_type VARCHAR(100) NOT NULL,
   resource_id INT NOT NULL,
