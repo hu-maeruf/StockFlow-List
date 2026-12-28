@@ -6,6 +6,7 @@ import { warehouseRoute } from "./modules/warehouses/warehouse.route.js";
 import { customerRoute } from "./modules/customers/customer.route.js";
 import { inventoryRoute } from "./modules/inventory/inventory.route.js";
 import { orderRoute } from "./modules/orders/orders.route.js";
+import { auditRoute } from "./modules/audit/audit.route.js";
 
 const app = express();
 
@@ -17,11 +18,12 @@ app.use("/", warehouseRoute);
 app.use("/", customerRoute);
 app.use("/", inventoryRoute);
 app.use("/", orderRoute);
+app.use("/", auditRoute);
 
 app.get("/health", (req, res) => {
   res.status(200).json({
-    "status": "ok"
-  })
+    status: "ok",
+  });
 });
 
 export default app;
