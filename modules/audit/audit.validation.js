@@ -4,7 +4,7 @@ const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
 const MAX_PAGE = 10000;
 const MAX_LIMIT = 50;
-const DIGITS_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const DIGITS_ONLY = /^\d+$/;
 const MAX_ID = 100000000;
 const ALLOWED_FILTER = [
   "actor",
@@ -14,7 +14,7 @@ const ALLOWED_FILTER = [
   "endDate",
 ];
 const ALLOWED_PAGINATION = ["page", "limit"];
-const DATE_REGEX = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d+)?Z?)?$/;
+const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 function validateInt(value, key) {
   if (typeof value !== "string" || !DIGITS_ONLY.test(value)) {
@@ -31,7 +31,12 @@ function validateString(value, key) {
   if (typeof value !== "string") {
     throw new AppError(400, `${key} should be string`);
   }
-  value = value.trim().toLowerCase();
+  value = value.trim().toUpperCase();
+
+  if (value.length === 0) {
+    throw new AppError(400, `${key} is empty`);
+  }
+
   if (value.length > 100) {
     throw new AppError(400, `${key} is too long`);
   }
@@ -39,10 +44,12 @@ function validateString(value, key) {
 }
 
 function validateDate(value, key) {
-  if (typeof value !== "string" || !DIGITS_ONLY.test(value)) {
-    throw new AppError(400, `${key} must be in ISO 8601 format (YYYY-MM-DD)`);
+  if (typeof value !== "string" || !DATE_ONLY_REGEX.test(value)) {
+    throw new AppError(400, `${key} must be in YYYY-MM-DD format`);
   }
+
   const date = new Date(`${value}T00:00:00.000Z`);
+
   if (
     Number.isNaN(date.getTime()) ||
     date.toISOString().slice(0, 10) !== value
@@ -50,9 +57,6 @@ function validateDate(value, key) {
     throw new AppError(400, `${key} must be a valid calendar date`);
   }
 
-  if (!DATE_REGEX.test(value)) {
-    throw new AppError(400, `${key} must be in ISO 8601 format (YYYY-MM-DD)`);
-  }
   return date;
 }
 

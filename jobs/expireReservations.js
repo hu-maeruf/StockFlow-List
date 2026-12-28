@@ -2,12 +2,12 @@ import db from "../config/db.js";
 
 const findExpiredOrders = async () => {
   const expirePassed = await db.query(
-    "SELECT order_id, organization_id FROM orders WHERE order_status = 'reserved' AND reservation_expires_at < now()",
+    "SELECT order_id, created_by, organization_id FROM orders WHERE order_status = 'reserved' AND reservation_expires_at < now()",
   );
   return expirePassed.rows;
 };
 
-const addExpiry = async ({ order_id, organization_id }) => {
+const addExpiry = async ({ order_id, organization_id, created_by }) => {
   const client = await db.connect();
   try {
     await client.query("BEGIN");
@@ -72,6 +72,11 @@ const addExpiry = async ({ order_id, organization_id }) => {
         ],
       );
     }
+
+    await client.query(
+      "INSERT INTO audit_logs (organization_id, action_, resource_type, resource_id) VALUES ($1, $2, $3, $4)",
+      [organization_id, "RESERVATION_EXPIRED", "ORDER", order_id],
+    );
 
     await client.query("COMMIT");
   } catch (error) {

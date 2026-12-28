@@ -8,6 +8,7 @@ export const addInventory = async (
   warehouse_id,
   quantity,
   orgId,
+  userId,
 ) => {
   const client = await db.connect();
 
@@ -54,7 +55,18 @@ export const addInventory = async (
 
     const stock_in = await client.query(
       "INSERT INTO inventory_movements (organization_id, product_id, warehouse_id, tr_type, quantity) VALUES ($1, $2, $3, $4, $5) RETURNING inventory_mov_id, product_id, warehouse_id, tr_type, reference_id",
-      [orgId, product_id, warehouse_id, "stock_in", quantity],
+      [orgId, product_id, warehouse_id, "STOCK_IN", quantity],
+    );
+
+    await client.query(
+      "INSERT INTO audit_logs (organization_id, actor_id, action_, resource_type, resource_id) VALUES ($1, $2, $3, $4, $5)",
+      [
+        orgId,
+        userId,
+        "STOCK_ADJUSTED",
+        "INVENTORY",
+        result.rows[0].inventory_id,
+      ],
     );
 
     stock_in.rows[0]["quantity"] = amount;
@@ -84,6 +96,7 @@ export const trasnferQuantity = async (
   product_id,
   quantity,
   orgId,
+  userId,
 ) => {
   if (source_ware_id === destination_ware_id) {
     throw new AppError(400, "Transfer could not be completed");
@@ -182,10 +195,15 @@ export const trasnferQuantity = async (
         product_id,
         source_ware_id,
         destination_ware_id,
-        "transfer-out",
-        "transfer-in",
+        "TRANSFER_OUT",
+        "TRANSFER_IN",
         quantity,
       ],
+    );
+
+    await client.query(
+      "INSERT INTO audit_logs (organization_id, actor_id, action_, resource_type, resource_id) VALUES ($1, $2, $3, $4, $5)",
+      [orgId, userId, "STOCK_TRANSFERRED", "PRODUCT", product_id],
     );
 
     await client.query("COMMIT");
