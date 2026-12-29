@@ -40,7 +40,7 @@ export const loginUser = async ({ email, password }) => {
       email: user.email,
     },
     env.JWT_SECRET,
-    { expiresIn: "10m" },
+    { expiresIn: "60m" },
   );
 };
 

@@ -5,7 +5,7 @@ CREATE TABLE orders(
   organization_id INT NOT NULL REFERENCES organizations(organization_id),
   customer_id INT NOT NULL REFERENCES customers(customer_id),
   created_by INT NOT NULL REFERENCES users(user_id),
-  order_status VARCHAR(100) NOT NULL CHECK (order_status IN ('draft', 'reserved', 'confirmed', 'fulfilled', 'cancelled', 'reservation_expired')) DEFAULT 'draft',
+  order_status VARCHAR(100) NOT NULL CHECK (order_status IN ('DRAFT', 'RESERVED', 'CONFIRMED', 'FULFILLED', 'CANCELLED', 'RESERVATION_EXPIRED')) DEFAULT 'DRAFT',
   total DECIMAL(15, 2) NOT NULL CHECK (total > 0),
   reservation_expires_at TIMESTAMPTZ,
   idempotency_key VARCHAR(255) NOT NULL,

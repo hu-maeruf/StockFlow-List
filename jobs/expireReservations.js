@@ -2,7 +2,7 @@ import db from "../config/db.js";
 
 const findExpiredOrders = async () => {
   const expirePassed = await db.query(
-    "SELECT order_id, created_by, organization_id FROM orders WHERE order_status = 'reserved' AND reservation_expires_at < now()",
+    "SELECT order_id, created_by, organization_id FROM orders WHERE order_status = 'RESERVED' AND reservation_expires_at < now()",
   );
   return expirePassed.rows;
 };
@@ -33,7 +33,7 @@ const addExpiry = async ({ order_id, organization_id, created_by }) => {
 
     const updateOrder = await client.query(
       "UPDATE orders SET order_status = $3 WHERE organization_id = $1 AND order_id = $2 AND order_status = $4",
-      [organization_id, order_id, "reservation_expired", "reserved"],
+      [organization_id, order_id, "RESERVATION_EXPIRED", "RESERVED"],
     );
 
     if (updateOrder.rowCount === 0) {
@@ -66,7 +66,7 @@ const addExpiry = async ({ order_id, organization_id, created_by }) => {
           organization_id,
           item.product_id,
           item.warehouse_id,
-          "reservation_release",
+          "RESERVATION_RELEASE",
           item.quantity,
           order_id,
         ],

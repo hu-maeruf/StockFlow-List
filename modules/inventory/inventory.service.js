@@ -60,13 +60,7 @@ export const addInventory = async (
 
     await client.query(
       "INSERT INTO audit_logs (organization_id, actor_id, action_, resource_type, resource_id) VALUES ($1, $2, $3, $4, $5)",
-      [
-        orgId,
-        userId,
-        "STOCK_ADJUSTED",
-        "INVENTORY",
-        result.rows[0].inventory_id,
-      ],
+      [orgId, userId, "STOCK_IN", "INVENTORY", result.rows[0].inventory_id],
     );
 
     stock_in.rows[0]["quantity"] = amount;

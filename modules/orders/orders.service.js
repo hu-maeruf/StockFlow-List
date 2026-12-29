@@ -306,7 +306,7 @@ export const reserveOrder = async (orgId, orderId, userId) => {
       throw new AppError(404, "Order Not Found");
     }
 
-    if (order.rows[0].order_status !== "draft") {
+    if (order.rows[0].order_status !== "DRAFT") {
       throw new AppError(400, "Couldn't reserve the order");
     }
 
@@ -376,7 +376,7 @@ export const reserveOrder = async (orgId, orderId, userId) => {
           orgId,
           item.product_id,
           item.warehouse_id,
-          "reservation",
+          "RESERVATION",
           item.quantity,
           orderId,
         ],
@@ -389,8 +389,8 @@ export const reserveOrder = async (orgId, orderId, userId) => {
     );
 
     const updatedOrder = await client.query(
-      "UPDATE orders SET order_status = $3, reservation_expires_at = now() + make_interval(mins => $4::int) WHERE organization_id = $1 AND order_id = $2 AND order_status = 'draft' RETURNING order_status",
-      [orgId, orderId, "reserved", env.RESERVATION_TTL_MINUTES],
+      "UPDATE orders SET order_status = $3, reservation_expires_at = now() + make_interval(mins => $4::int) WHERE organization_id = $1 AND order_id = $2 AND order_status = 'DRAFT' RETURNING order_status",
+      [orgId, orderId, "RESERVED", env.RESERVATION_TTL_MINUTES],
     );
     if (updatedOrder.rowCount !== 1) {
       throw new AppError(400, "Couldn't reserve the order");
@@ -425,15 +425,15 @@ export const confOrder = async (orgId, order_id, userID) => {
       throw new AppError(404, "Order Not Found");
     }
 
-    if (order.rows[0].order_status !== "reserved") {
+    if (order.rows[0].order_status !== "RESERVED") {
       throw new AppError(
         409,
         `Order is ${order.rows[0].order_status}, not confirmable`,
       );
     }
     const updated = await client.query(
-      "UPDATE orders SET order_status = $3 WHERE organization_id = $1 AND order_id = $2 AND order_status = 'reserved' AND reservation_expires_at > now()",
-      [orgId, order_id, "confirmed"],
+      "UPDATE orders SET order_status = $3 WHERE organization_id = $1 AND order_id = $2 AND order_status = 'RESERVED' AND reservation_expires_at > now()",
+      [orgId, order_id, "CONFIRMED"],
     );
 
     if (updated.rowCount === 0) {
@@ -468,9 +468,9 @@ export const cancelOrder = async (orgId, orderId, userID) => {
     }
 
     if (
-      order.rows[0].order_status === "fulfilled" ||
-      order.rows[0].order_status === "reservation_expired" ||
-      order.rows[0].order_status === "cancelled"
+      order.rows[0].order_status === "FULFILLED" ||
+      order.rows[0].order_status === "RESERVATION_EXPIRED" ||
+      order.rows[0].order_status === "CANCELLED"
     ) {
       throw new AppError(400, "Couldn't cancel the order");
     }
@@ -487,14 +487,14 @@ export const cancelOrder = async (orgId, orderId, userID) => {
     async function updateOrder(org_id, order_id, status) {
       const updatedOrder = await client.query(
         "UPDATE orders SET order_status = $3 WHERE organization_id = $1 AND order_id = $2 AND order_status = $4 RETURNING order_status",
-        [org_id, order_id, "cancelled", status],
+        [org_id, order_id, "CANCELLED", status],
       );
       return updatedOrder;
     }
 
     let updatedOrder;
-    if (order.rows[0].order_status === "draft") {
-      updatedOrder = await updateOrder(orgId, orderId, "draft");
+    if (order.rows[0].order_status === "DRAFT") {
+      updatedOrder = await updateOrder(orgId, orderId, "DRAFT");
       if (updatedOrder.rowCount !== 1) {
         throw new AppError(400, "Couldn't cancel the order");
       }
@@ -547,17 +547,17 @@ export const cancelOrder = async (orgId, orderId, userID) => {
           orgId,
           item.product_id,
           item.warehouse_id,
-          "reservation_release",
+          "RESERVATION_RELEASE",
           item.quantity,
           orderId,
         ],
       );
     }
 
-    if (order.rows[0].order_status === "reserved") {
-      updatedOrder = await updateOrder(orgId, orderId, "reserved");
-    } else if (order.rows[0].order_status === "confirmed") {
-      updatedOrder = await updateOrder(orgId, orderId, "confirmed");
+    if (order.rows[0].order_status === "RESERVED") {
+      updatedOrder = await updateOrder(orgId, orderId, "RESERVED");
+    } else if (order.rows[0].order_status === "CONFIRMED") {
+      updatedOrder = await updateOrder(orgId, orderId, "CONFIRMED");
     }
 
     if (updatedOrder.rowCount !== 1) {
@@ -598,7 +598,7 @@ export const fulfillOrder = async (orgId, orderId, userID) => {
       throw new AppError(404, "Order Not Found");
     }
 
-    if (order.rows[0].order_status !== "confirmed") {
+    if (order.rows[0].order_status !== "CONFIRMED") {
       throw new AppError(
         409,
         `Order is ${order.rows[0].order_status}, not fulfillable`,
@@ -616,7 +616,7 @@ export const fulfillOrder = async (orgId, orderId, userID) => {
 
     const updatedOrder = await client.query(
       "UPDATE orders SET order_status = $3 WHERE organization_id = $1 AND order_id = $2 AND order_status = $4 RETURNING order_status",
-      [orgId, orderId, "fulfilled", "confirmed"],
+      [orgId, orderId, "FULFILLED", "CONFIRMED"],
     );
 
     if (updatedOrder.rowCount === 0) {
@@ -659,7 +659,7 @@ export const fulfillOrder = async (orgId, orderId, userID) => {
           orgId,
           item.product_id,
           item.warehouse_id,
-          "fulfillment",
+          "FULFILLMENT",
           item.quantity,
           orderId,
         ],
