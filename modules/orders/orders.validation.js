@@ -87,6 +87,12 @@ export const validatePostOrder = (cust_id, items) => {
     );
   }
 
+  if (items.length === 0) {
+    throw new AppError(
+      400,
+      "{customer_id: id, items: [{product_id: id, warehouse_id: id, quantity: quantity}]} format is required",
+    );
+  }
   for (const [i, item] of items.entries()) {
     const keys = Object.keys(item);
     const missing = ALLOWED_KEYS.filter((k) => !keys.includes(k));
